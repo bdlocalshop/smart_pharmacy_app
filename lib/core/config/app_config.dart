@@ -1,24 +1,43 @@
+import 'package:flutter/foundation.dart';
+
 /// Application configuration for environment, networking, and API URLs.
 ///
-/// Configure values at runtime or build time using:
-/// `--dart-define=API_BASE_URL="http://127.0.0.1:8000/api/v1"`
-/// or using a JSON config file:
+/// Configure values at build time using a single JSON config file for both
+/// development and production release builds:
 /// `--dart-define-from-file=config.json`
+///
+/// Optional direct override:
+/// `--dart-define=API_BASE_URL="http://127.0.0.1:8000/api/v1"`
 class AppConfig {
   AppConfig._();
 
-  /// Default API base URL pointing to the Laravel backend API v1.
-  /// Matches the documentation at http://127.0.0.1:8000/admin/api-docs/embed
-  static const String apiBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
+  static const String _explicitApiBaseUrl = String.fromEnvironment('API_BASE_URL');
+
+  static const String _developmentUrl = String.fromEnvironment(
+    'API_BASE_URL_DEVELOPMENT',
     defaultValue: 'http://127.0.0.1:8000/api/v1',
   );
 
-  /// Application environment ('development', 'staging', 'production').
-  static const String environment = String.fromEnvironment(
-    'APP_ENV',
-    defaultValue: 'development',
+  static const String _productionUrl = String.fromEnvironment(
+    'API_BASE_URL_PRODUCTION',
+    defaultValue: 'https://pharmacy.bdlocalshop.com/api/v1',
   );
+
+  /// Active API base URL pointing to the Laravel backend API v1.
+  /// Uses [_productionUrl] in release builds (`kReleaseMode`) and [_developmentUrl] otherwise,
+  /// unless explicitly overridden via `API_BASE_URL`.
+  static const String apiBaseUrl = _explicitApiBaseUrl != ''
+      ? _explicitApiBaseUrl
+      : (kReleaseMode ? _productionUrl : _developmentUrl);
+
+  static const String _explicitEnv = String.fromEnvironment('APP_ENV');
+
+  /// Application environment ('development', 'staging', 'production').
+  /// Automatically resolves to 'production' in release builds (`kReleaseMode`)
+  /// and 'development' otherwise, unless explicitly overridden via `APP_ENV`.
+  static const String environment = _explicitEnv != ''
+      ? _explicitEnv
+      : (kReleaseMode ? 'production' : 'development');
 
   /// Network timeout for API requests in seconds.
   static const int apiTimeoutSeconds = int.fromEnvironment(
